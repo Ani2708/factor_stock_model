@@ -100,8 +100,8 @@ def apply_transaction_costs(returns_df, predictions, cost_per_trade=0.001):
         total_turnover = long_turnover + short_turnover
         monthly_cost = total_turnover * 2 * cost_per_trade
 
-        total_positions = top_n * 2
-        cost_pct        = monthly_cost / total_positions if total_positions > 0 else 0
+        # ls_return is 100% long minus 100% short, so each name is 1/top_n of a side
+        cost_pct = monthly_cost / top_n
 
         costs.append(cost_pct)
         prev_long  = curr_long
@@ -158,7 +158,7 @@ def compute_performance(returns_df, net=True):
     returns_df["year"] = returns_df.index.year
 
     for year, group in returns_df.groupby("year"):
-        yr_ls      = group["ls_return"]
+        yr_ls      = group[ls.name]
         yr_return  = (1 + yr_ls).prod() - 1
         yr_vol     = yr_ls.std() * np.sqrt(12)
         yr_sharpe  = yr_return / yr_vol if yr_vol > 0 else 0

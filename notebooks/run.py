@@ -3,7 +3,7 @@ import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.data    import load_prices
+from src.data    import load_prices, get_sp500_tickers, download_prices, clean_prices, save_prices, START_DATE, END_DATE
 from src.factors import build_factor_table
 from src.model   import walk_forward, save_predictions, load_predictions
 from src.evaluate import compute_rank_ic, backtest, compute_performance, apply_transaction_costs
@@ -19,6 +19,8 @@ if __name__ == "__main__":
     print("=" * 50)
     print("step 1: prices")
     print("=" * 50)
+    if REBUILD_DATA:
+        save_prices(clean_prices(download_prices(get_sp500_tickers(), START_DATE, END_DATE)))
     prices = load_prices()
 
     # step 2: compute factors

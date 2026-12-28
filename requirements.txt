@@ -1,0 +1,7 @@
+yfinance
+pandas
+numpy
+lightgbm
+scikit-learn
+scipy
+requests

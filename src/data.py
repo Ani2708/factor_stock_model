@@ -120,7 +120,7 @@ def clean_prices(prices, max_missing=0.20):
     """
     Clean price data:
     - drop tickers with more than max_missing % of data missing
-    - forward fill then backward fill remaining gaps
+    - forward fill gaps (never backward fill: that invents pre-listing history)
     """
     missing_pct = prices.isnull().mean()
     bad_tickers = missing_pct[missing_pct > max_missing].index.tolist()
@@ -130,7 +130,6 @@ def clean_prices(prices, max_missing=0.20):
         prices = prices.drop(columns=bad_tickers)
     
     prices = prices.ffill()
-    prices = prices.bfill()
     
     remaining_missing = prices.isnull().sum().sum()
     
@@ -147,8 +146,26 @@ def save_prices(prices, path="data/prices.csv"):
     print(f"saved to {path}")
 
 
+def remove_backfilled(prices):
+    """
+    Older saved files were backward filled, which shows up as a flat price
+    from the first row until the stock's real first trade. Blank that run,
+    keeping its last row (the first genuine price).
+    """
+    prices = prices.copy()
+    for col in prices.columns:
+        s = prices[col]
+        changed = s.ne(s.iloc[0]).to_numpy()
+        if changed.any():
+            first_change = changed.argmax()
+            if first_change > 1:
+                prices.iloc[:first_change - 1, prices.columns.get_loc(col)] = float("nan")
+    return prices
+
+
 def load_prices(path="data/prices.csv"):
     prices = pd.read_csv(path, index_col=0, parse_dates=True)
+    prices = remove_backfilled(prices)
     print(f"loaded prices: {prices.shape}")
     return prices
 
